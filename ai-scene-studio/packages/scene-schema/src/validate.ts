@@ -109,7 +109,10 @@ function checkNodes(scene: SceneDocument, ctx: Ctx): void {
         message: 'Le champ primitive est requis pour type="primitive" et interdit sinon',
       });
     }
-    if ((node.type === 'model' || node.type === 'image_plane' || node.type === 'splat') && node.assetId === null) {
+    if (
+      (node.type === 'model' || node.type === 'image_plane' || node.type === 'splat') &&
+      node.assetId === null
+    ) {
       ctx.addIssue({
         code: 'custom',
         path: ['nodes', index, 'assetId'],
