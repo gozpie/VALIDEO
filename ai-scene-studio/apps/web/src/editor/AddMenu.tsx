@@ -12,6 +12,7 @@ import {
   createGroupNode,
   createLight,
   createModelNode,
+  createSplatNode,
   createPrimitiveNode,
   mouvementCamera,
   type TypeMouvement,
@@ -137,6 +138,25 @@ export function AddMenu({
       setDecorEnCours(false);
     }
   };
+  // Décor 3D réel (Gaussian Splatting) : capturé au téléphone, tiré d'une photo (Marble, WorldGen,
+  // SHARP…) ; il se pose dans la scène comme un objet, retourné à l'endroit.
+  const fichierDecor = useRef<HTMLInputElement>(null);
+  const [importDecor, setImportDecor] = useState<string | null>(null);
+  const importerDecor = (fichier: File) => {
+    setImportDecor(`Envoi de ${fichier.name}…`);
+    uploadAsset(workspaceId, fichier)
+      .then(({ asset }) => {
+        const nom = `Décor 3D - ${asset.name.replace(/\.(spz|ply|splat)$/i, '')}`.slice(0, 200);
+        addAndSelect(store, { kind: 'node', value: createSplatNode(asset.id, nom) });
+        const points = Number(asset.metadata['points'] ?? 0);
+        toast(
+          points > 0 ? `Décor importé : ${points.toLocaleString('fr-FR')} points` : 'Décor importé',
+          { kind: 'success' },
+        );
+      })
+      .catch((error: Error) => toast(error.message, { kind: 'error' }))
+      .finally(() => setImportDecor(null));
+  };
   const input = useRef<HTMLInputElement>(null);
   const [status, setStatus] = useState<{ kind: 'idle' | 'busy' | 'error'; message?: string }>({
     kind: 'idle',
@@ -244,9 +264,32 @@ export function AddMenu({
           Sur tout le plan, à partir du cadrage. Garde l’objet sélectionné au centre.
         </p>
       </div>
+      <div className="flex flex-col gap-1.5">
+        <h2 className={titre}>Décor</h2>
+        <button
+          type="button"
+          className={button}
+          disabled={importDecor !== null}
+          title="Fichier Gaussian Splatting : .spz, .ply ou .splat (capture téléphone, Marble, WorldGen…)"
+          onClick={() => fichierDecor.current?.click()}
+        >
+          {importDecor ?? 'Importer un décor 3D (.spz, .ply)'}
+        </button>
+        <input
+          ref={fichierDecor}
+          type="file"
+          accept=".spz,.ply,.splat"
+          aria-label="Fichier du décor 3D"
+          className="hidden"
+          onChange={(event) => {
+            const fichier = event.target.files?.[0];
+            event.target.value = '';
+            if (fichier) importerDecor(fichier);
+          }}
+        />
+      </div>
       {onSave && (
         <div className="flex flex-col gap-1.5">
-          <h2 className={titre}>Décor</h2>
           <textarea
             aria-label="Décrire le décor"
             rows={3}

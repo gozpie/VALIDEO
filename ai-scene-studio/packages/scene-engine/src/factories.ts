@@ -70,6 +70,20 @@ export function createModelNode(assetId: string, name: string): SceneNode {
   return node;
 }
 
+/**
+ * Décor capturé ou généré en Gaussian Splatting (.spz, .ply, .splat). Ces fichiers sont presque
+ * toujours en convention OpenCV (Y vers le bas, Z vers l'avant) : retourné d'un demi-tour autour de
+ * X pour tomber droit dans la scène (Y vers le haut). Il ne porte ni ombre ni collision.
+ */
+export function createSplatNode(assetId: string, name: string): SceneNode {
+  const node = baseNode(name, 'splat');
+  node.assetId = assetId;
+  node.transform = { ...node.transform, rotation: [1, 0, 0, 0] };
+  node.castShadow = false;
+  node.receiveShadow = false;
+  return node;
+}
+
 /** Caméra 35 mm plein format (capteur 36 × 24 mm), placée en retrait et à hauteur d'œil. */
 export function createCamera(name = 'Caméra'): Camera {
   return {

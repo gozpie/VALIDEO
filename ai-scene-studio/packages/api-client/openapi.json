@@ -4462,7 +4462,8 @@
               "audio",
               "reference",
               "render",
-              "render_pass"
+              "render_pass",
+              "splat"
             ],
             "title": "Type"
           },
@@ -4726,7 +4727,7 @@
             "type": "string",
             "contentMediaType": "application/octet-stream",
             "title": "File",
-            "description": "Fichier GLB (glTF 2.0 binaire)"
+            "description": "Modèle GLB (glTF 2.0 binaire) ou décor 3DGS (.spz, .ply, .splat)"
           },
           "name": {
             "anyOf": [

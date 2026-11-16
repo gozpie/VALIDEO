@@ -29,6 +29,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ass_api.assets.glb import InvalidModelError, inspect_glb
+from ass_api.assets.splat import MIME as SPLAT_MIME
+from ass_api.assets.splat import InvalidSplatError, inspect_splat, splat_format
 from ass_api.auth.dependencies import CurrentSessionDep
 from ass_api.auth.permissions import Role, workspace_access
 from ass_api.core.api_model import ApiModel
@@ -54,7 +56,16 @@ CHUNK = 1024 * 1024
 
 
 AssetType = Literal[
-    "model", "texture", "hdri", "image", "video", "audio", "reference", "render", "render_pass"
+    "model",
+    "texture",
+    "hdri",
+    "image",
+    "video",
+    "audio",
+    "reference",
+    "render",
+    "render_pass",
+    "splat",
 ]
 
 
@@ -123,24 +134,30 @@ def upload_asset(
     db: DbDep,
     storage: StorageDep,
     settings: Annotated[Settings, Depends(get_settings)],
-    file: Annotated[UploadFile, File(description="Fichier GLB (glTF 2.0 binaire)")],
+    file: Annotated[
+        UploadFile,
+        File(description="Modèle GLB (glTF 2.0 binaire) ou décor 3DGS (.spz, .ply, .splat)"),
+    ],
     name: Annotated[str | None, Form(max_length=200)] = None,
 ) -> UploadedAssetOut:
     access = workspace_access(db, current.user, workspace_id, Role.EDITOR)
+    fmt = splat_format(file.filename)
+    limit = settings.splat_max_bytes if fmt else settings.asset_max_bytes
     digest = hashlib.sha256()
     size = 0
     file.file.seek(0)
     while chunk := file.file.read(CHUNK):
         size += len(chunk)
-        if size > settings.asset_max_bytes:
+        if size > limit:
             raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Fichier trop volumineux")
         digest.update(chunk)
     if size == 0:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Fichier vide")
     try:
-        metadata = inspect_glb(file.file, size)
-    except InvalidModelError as exc:
+        metadata = inspect_splat(file.file, size, fmt) if fmt else inspect_glb(file.file, size)
+    except (InvalidModelError, InvalidSplatError) as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+    kind, mime = ("splat", SPLAT_MIME[fmt]) if fmt else ("model", GLB_MIME)
 
     sha256 = digest.hexdigest()
     existing = db.scalars(
@@ -155,12 +172,12 @@ def upload_asset(
     key = f"workspaces/{access.workspace.id}/assets/{sha256}"
     file.file.seek(0)
     if not storage.exists(key):
-        storage.upload_file(key, file.file, GLB_MIME)
+        storage.upload_file(key, file.file, mime)
     asset = Asset(
         workspace_id=access.workspace.id,
         name=label,
-        type="model",
-        mime_type=GLB_MIME,
+        type=kind,
+        mime_type=mime,
         storage_key=key,
         sha256=sha256,
         size_bytes=size,

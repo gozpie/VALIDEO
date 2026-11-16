@@ -30,7 +30,7 @@ export const Units = z.object({
 export const RenderMode = z.enum(['proxy', 'final_3d', 'hybrid']);
 export type RenderMode = z.infer<typeof RenderMode>;
 
-export const NodeType = z.enum(['group', 'empty', 'primitive', 'model', 'image_plane']);
+export const NodeType = z.enum(['group', 'empty', 'primitive', 'model', 'image_plane', 'splat']);
 export type NodeType = z.infer<typeof NodeType>;
 
 export const PrimitiveKind = z.enum(['cube', 'sphere', 'cylinder', 'plane', 'cone', 'torus']);

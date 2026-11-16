@@ -65,6 +65,7 @@ ASSET_TYPES: Final = (
     "render",
     "render_pass",
     "audio",
+    "splat",
 )
 
 

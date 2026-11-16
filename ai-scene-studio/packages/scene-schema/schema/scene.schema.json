@@ -139,7 +139,8 @@
               "empty",
               "primitive",
               "model",
-              "image_plane"
+              "image_plane",
+              "splat"
             ]
           },
           "parentId": {

@@ -25,6 +25,7 @@ import {
   Pencil,
   Scan,
   Trash2,
+  Mountain,
   Video,
 } from 'lucide-react';
 import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
@@ -39,6 +40,7 @@ const KIND_LABEL: Record<string, string> = {
   primitive: 'Primitive',
   model: 'Modèle',
   image_plane: 'Image',
+  splat: 'Décor 3D',
   camera: 'Caméra',
   light: 'Lumière',
 };
@@ -49,6 +51,7 @@ const KIND_ICON: Record<string, ReactNode> = {
   primitive: <Box size={13} />,
   model: <Package size={13} />,
   image_plane: <ImageIcon size={13} />,
+  splat: <Mountain size={13} />,
   camera: <Camera size={13} />,
   light: <Lightbulb size={13} />,
 };

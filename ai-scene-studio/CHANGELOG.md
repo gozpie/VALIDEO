@@ -6,6 +6,11 @@ Format : [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/), versionnement
 
 ### Ajouté
 
+- Décor 3D réel (Gaussian Splatting) : « Importer un décor 3D (.spz, .ply) » dans le panneau du plateau. Fichier vérifié
+  (un nuage de points ordinaire est refusé), nombre de points affiché, décor retourné à l'endroit. Affiché dans la vue
+  libre et la vue caméra (Spark, World Labs, MIT) ; la vidéo grise et l'image de départ le reprennent (vue caméra du
+  navigateur, le rendu Blender ne sait pas l'afficher). Assets de type `splat` (migration 0010), jusqu'à 1 Go ; nœud de
+  scène `splat`. Fonctionne avec toute source : capture téléphone, Apple SHARP, WorldGen, Marble.
 - Étape 7.1 : étape Montage, liste de montage (`GET /projects/{id}/edit-list`), pont gozCut (`mode: gozcut_project`,
   `scripts/mac-worker.sh`).
 - Étape 7.2 : vrai logiciel de montage dans l'écran Montage, à partir du moteur du NLE web (`packages/nle`, sous les noms

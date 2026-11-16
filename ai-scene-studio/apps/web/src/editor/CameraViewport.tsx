@@ -9,6 +9,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { OrthographicCamera, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { api, call } from '@/lib/api';
 import { useEditor, useEditorContext } from './context';
+import { SparkDeLaVue } from './SplatDecor';
 import { EntityChildren, ViewOptions } from './Viewport';
 
 /** Caméra de rendu pilotée par la caméra active évaluée à la frame courante. */
@@ -215,6 +216,7 @@ export function CameraViewport() {
               <ActiveCameraRig aspect={aspect} />
               <hemisphereLight args={['#ffffff', '#444444', hasLights ? 0.4 : 1.2]} />
               {!hasLights && <directionalLight position={[5, 8, 4]} intensity={1.5} castShadow />}
+              <SparkDeLaVue />
               <EntityChildren parentId={null} onRegistered={() => undefined} />
             </ViewOptions.Provider>
           </Canvas>

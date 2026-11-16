@@ -51,6 +51,7 @@ import {
   type SpotLight,
 } from 'three';
 import { useEditor, useEditorContext } from './context';
+import { SparkDeLaVue, SplatDecor } from './SplatDecor';
 
 export type ViewDirection = 'front' | 'back' | 'left' | 'right' | 'top' | 'bottom' | 'free';
 export interface ViewSettings {
@@ -145,6 +146,11 @@ function GltfModel({ node, url }: { node: SceneNode; url: string }) {
   }, [gltf, node.castShadow, node.receiveShadow]);
   const onClick = useSelectHandler(node.id);
   return <primitive object={object} onClick={onClick} />;
+}
+
+function DecorSplat({ node, url }: { node: SceneNode; url: string }) {
+  const onClick = useSelectHandler(node.id);
+  return <SplatDecor node={node} url={url} onClick={onClick} />;
 }
 
 /** Affichage de repli d'un modèle en chargement ou en erreur : boîte filaire d'un mètre. */
@@ -260,6 +266,9 @@ function EntityObject({ entity, onRegistered }: { entity: Entity; onRegistered: 
         </ModelBoundary>
       );
     }
+  }
+  if (entity.kind === 'node' && entity.value.type === 'splat' && entity.value.assetId) {
+    content = <DecorSplat node={entity.value} url={assetUrl(entity.value.assetId)} />;
   }
   if (entity.kind === 'camera') content = <CameraIcon camera={entity.value} selected={selected} />;
   if (entity.kind === 'light') content = <LightObject light={entity.value} selected={selected} />;
@@ -459,6 +468,7 @@ export function Viewport({ view, boxSelect }: { view: ViewSettings; boxSelect: b
           <OrthographicCamera makeDefault position={[6, 4, 8]} zoom={80} near={-1000} far={5000} />
         )}
         <OrbitControls makeDefault enabled={!boxSelect} />
+        <SparkDeLaVue />
         <ViewController view={view} />
         <RectangleSelector rect={rect} />
         {/* Éclairage d'aperçu de l'éditeur (n'appartient pas à la scène). */}

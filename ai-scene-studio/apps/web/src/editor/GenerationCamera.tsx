@@ -5,12 +5,19 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, call, uploadProjectMedia } from '@/lib/api';
 import { GenerateControl, estimate } from '@/studio/Generate';
 import { useEditor, useEditorContext } from './context';
-import { dimensions, enregistrerVueCamera } from './videoGrise';
+import { capturerVueCamera, dimensions, enregistrerVueCamera } from './videoGrise';
 
 const DEPART =
   '@image1 is a grey-box layout of the shot, from the exact camera to use. Keep its framing and ' +
   'perspective: every mass stays where it is, at the same size, and each plain mannequin marks where a ' +
   'character is. Create one photoreal frame. Never show the grey-box or the mannequins.';
+
+// Avec un décor 3D réel (splats), le guide est la vue caméra telle qu'affichée dans le navigateur.
+const DEPART_DECOR =
+  '@image1 is the shot from the exact camera to use: a real 3D set, with plain grey mannequins ' +
+  'marking where the characters are. Keep its framing, perspective and set: every element stays ' +
+  'where it is, at the same size. Create one photoreal frame. Replace each mannequin by its ' +
+  'character; never show the mannequins.';
 
 /** Trois qualités au lieu d'un moteur : le moteur et la définition suivent. */
 type Qualite = 'essai' | 'bon' | 'final';
@@ -166,7 +173,10 @@ export function GenerationCamera({
     [fiches],
   );
   const scene = texteImage ?? description.image;
-  const promptImage = [DEPART, noms, scene].filter(Boolean).join(' ');
+  const avecDecor3D = useEditor((state) =>
+    state.scene.nodes.some((n) => n.type === 'splat' && n.visible),
+  );
+  const promptImage = [avecDecor3D ? DEPART_DECOR : DEPART, noms, scene].filter(Boolean).join(' ');
 
   // Images tirées d'une caméra du plateau, la plus récente d'abord : on en garde une.
   const images = useMemo(
@@ -176,8 +186,10 @@ export function GenerationCamera({
           (job) =>
             job.status === 'completed' &&
             (job.mode === 'text_to_image' || job.mode === 'image_to_image') &&
-            Array.isArray(job.request['sceneFrames']) &&
-            (job.request['sceneFrames'] as number[]).length > 0,
+            ((Array.isArray(job.request['sceneFrames']) &&
+              (job.request['sceneFrames'] as number[]).length > 0) ||
+              (job.request['options'] as Record<string, unknown> | undefined)?.['vueCamera'] ===
+                true),
         )
         .flatMap(
           (job) =>
@@ -250,6 +262,35 @@ export function GenerationCamera({
       vivant = false;
     };
   }, [shotId, imageId, suivre, secondes]);
+
+  /** Le guide de l'image pris dans la vue caméra (décor 3D réel compris), puis envoyé. */
+  const capturerGuide = async (): Promise<boolean | Partial<GenerationInput>> => {
+    if (!(await onSave()) || !projectId) return false;
+    const etat = store.getState();
+    const vue = etat.cameraView;
+    if (vue === 'free') etat.setCameraView('camera');
+    try {
+      const toile = await toileCamera();
+      if (!toile) throw new Error('La vue caméra ne s’affiche pas : choisissez une caméra active.');
+      const { largeur: l, hauteur: h } = dimensions(largeur, hauteur, 1920);
+      const image = await capturerVueCamera(toile, l, h);
+      const envoye = await uploadProjectMedia(
+        projectId,
+        new File([image], 'vue-camera.png', { type: 'image/png' }),
+      );
+      // Ordre des références : la vue (@image1), puis les fiches, comme dans le texte.
+      return {
+        sceneFrames: [],
+        bibleReferences: false,
+        referenceAssetIds: [
+          envoye.asset.id,
+          ...fiches.flatMap((fiche) => (fiche.keyAssetId ? [fiche.keyAssetId] : [])),
+        ].slice(0, 8),
+      };
+    } finally {
+      if (vue === 'free') store.getState().setCameraView(vue);
+    }
+  };
 
   /** La vidéo grise, enregistrée au moment d'envoyer : rien à préparer à la main. */
   const preparerVideoGrise = async (): Promise<boolean | Partial<GenerationInput>> => {
@@ -345,15 +386,15 @@ export function GenerationCamera({
           defaultModel="higgsfield:gpt_image_2_5"
           label={images.length > 0 ? 'Nouvelle image' : 'Créer l’image'}
           disabled={!camera || scene.trim() === ''}
-          avant={onSave}
+          avant={avecDecor3D ? capturerGuide : onSave}
           body={{
             prompt: promptImage,
             negativePrompt: description.negatif,
-            sceneFrames: [frame],
-            bibleReferences: true,
+            ...(avecDecor3D ? { sceneFrames: [] } : { sceneFrames: [frame] }),
+            bibleReferences: !avecDecor3D,
             aspectRatio: '16:9',
             // Un guide se vérifie d'abord en petit : le moins cher, 1K en qualité basse.
-            options: { resolution: '1k' },
+            options: avecDecor3D ? { resolution: '1k', vueCamera: true } : { resolution: '1k' },
           }}
           onCreated={onCreated}
         />

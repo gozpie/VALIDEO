@@ -98,3 +98,25 @@ export async function enregistrerVueCamera(options: Options): Promise<Blob> {
   await fin;
   return new Blob(morceaux, { type: format.extension === 'mp4' ? 'video/mp4' : 'video/webm' });
 }
+
+/** Une image de la vue caméra (PNG), telle qu'affichée : décor 3D compris. */
+export async function capturerVueCamera(
+  source: HTMLCanvasElement,
+  largeur: number,
+  hauteur: number,
+): Promise<Blob> {
+  await imageSuivante();
+  await imageSuivante();
+  const toile = document.createElement('canvas');
+  toile.width = largeur;
+  toile.height = hauteur;
+  const contexte = toile.getContext('2d');
+  if (!contexte) throw new Error('Canvas 2D indisponible');
+  contexte.drawImage(source, 0, 0, largeur, hauteur);
+  return new Promise((resolve, reject) =>
+    toile.toBlob(
+      (image) => (image ? resolve(image) : reject(new Error('Capture impossible'))),
+      'image/png',
+    ),
+  );
+}

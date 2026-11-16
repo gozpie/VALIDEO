@@ -158,7 +158,7 @@ class _Checker:
                     _path("nodes", index, "primitive"),
                     'Le champ primitive est requis pour type="primitive" et interdit sinon',
                 )
-            if node["type"] in ("model", "image_plane") and node["assetId"] is None:
+            if node["type"] in ("model", "image_plane", "splat") and node["assetId"] is None:
                 self.add(
                     _path("nodes", index, "assetId"),
                     f"Un nœud de type {node['type']} doit référencer un asset",

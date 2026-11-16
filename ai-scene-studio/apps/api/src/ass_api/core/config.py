@@ -53,6 +53,8 @@ class Settings(BaseSettings):
 
     # Taille maximale d'un asset envoyé à l'API (100 Mo par défaut).
     asset_max_bytes: int = Field(default=100 * 1024 * 1024, ge=1024, le=2 * 1024**3)
+    # Décors en Gaussian Splatting : un .ply non compressé dépasse vite les 100 Mo.
+    splat_max_bytes: int = Field(default=1024**3, ge=1024, le=4 * 1024**3)
 
     # Rendu : frames maximales par job, délai sans signe de vie avant échec, exécutables.
     render_max_frames: int = Field(default=2000, ge=1)

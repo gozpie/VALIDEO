@@ -966,7 +966,7 @@ export interface components {
              * Type
              * @enum {string}
              */
-            type: "model" | "texture" | "hdri" | "image" | "video" | "audio" | "reference" | "render" | "render_pass";
+            type: "model" | "texture" | "hdri" | "image" | "video" | "audio" | "reference" | "render" | "render_pass" | "splat";
             /**
              * Workspaceid
              * Format: uuid
@@ -1058,7 +1058,7 @@ export interface components {
         Body_upload_asset_workspaces__workspace_id__assets_post: {
             /**
              * File
-             * @description Fichier GLB (glTF 2.0 binaire)
+             * @description Modèle GLB (glTF 2.0 binaire) ou décor 3DGS (.spz, .ply, .splat)
              */
             file: string;
             /** Name */

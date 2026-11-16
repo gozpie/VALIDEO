@@ -18,6 +18,7 @@ from ass_api.db.models import WorkspaceMember
 
 from .glb_factory import build_glb, cube_glb
 from .support import ApiClient, ClientPool, build_app, create_user
+from .test_splat import ply, spz
 
 pytestmark = [
     pytest.mark.integration,
@@ -67,6 +68,21 @@ def test_upload_list_and_content(alice: ApiClient, workspace: str) -> None:
     assert content.content == data
     assert content.headers["content-type"] == "model/gltf-binary"
     assert "private" in content.headers["cache-control"]
+
+
+def test_splat_decor_is_an_asset(alice: ApiClient, workspace: str) -> None:
+    data = spz(5000)
+    response = _upload(alice, workspace, data, "Mangrove.spz")
+    assert response.status_code == 201, response.text
+    asset = response.json()["asset"]
+    assert (asset["type"], asset["mimeType"]) == ("splat", "model/x-spz")
+    assert asset["metadata"] == {"format": "spz", "version": 2, "points": 5000}
+    content = alice.get(f"/assets/{asset['id']}/content")
+    assert content.content == data
+    # Un .ply sans gaussiennes est refusé, avec la raison.
+    refused = _upload(alice, workspace, ply(gaussian=False), "nuage.ply")
+    assert refused.status_code == 422
+    assert "nuage de points ordinaire" in refused.json()["detail"]
 
 
 def test_same_content_is_deduplicated(alice: ApiClient, workspace: str) -> None:
