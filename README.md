@@ -29,7 +29,8 @@ Le cœur du projet s’appuie sur une base MySQL et une arborescence de fichiers
 
 ### 5) Cafés du matin (visio)
 - Page `cafe.php` : planification de rencontres café récurrentes en visio, avec un·e graphiste invité·e différent·e à chaque café, invitation à copier et export `.ics`.
-- Installation : exécuter `sql/cafe_schema.sql` sur la base. API : `cafe_api.php`.
+- Chaque café a un lien d'invitation public (`cafe_invite.php`) : le·la graphiste confirme ou décline, le statut s'affiche dans l'agenda.
+- Installation : exécuter `sql/cafe_schema.sql` sur la base (ou `sql/cafe_migration_etape3.sql` si le schéma de l'étape 2 est déjà en place). API : `cafe_api.php`.
 
 > Remarque : certaines pages (ex. `upload_page.php`, `visualization.php`, éventuelle page de login) sont référencées dans le code et peuvent compléter le workflow, mais ne figurent pas forcément dans ce dépôt.
 

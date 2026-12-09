@@ -55,7 +55,8 @@
       const date = iso(d);
       out.push({
         seriesId: s.id, index: i, date, when: parse(date, s.time),
-        guest: s.slots[date] ?? s.guests[i] ?? ''
+        guest: s.slots[date] ?? s.guests[i] ?? '',
+        invite: s.invites?.[date] || { token: null, status: 'pending' }
       });
     }
     return out;
@@ -94,6 +95,13 @@
       <div class="stat"><b>${next ? fmt(next.when, { day: 'numeric', month: 'short' }) : '—'}</b><span>prochain café</span></div>`;
   }
 
+  function statusBadge(o) {
+    if (o.invite.status === 'confirmed') return '<span class="badge badge--ok">✅ Confirmé</span>';
+    if (o.invite.status === 'declined') return '<span class="badge badge--ko">❌ Décliné</span>';
+    if (o.invite.token && o.guest.trim()) return '<span class="badge badge--wait">⏳ En attente</span>';
+    return '';
+  }
+
   function renderAgenda(all) {
     const now = new Date();
     const list = all
@@ -125,6 +133,7 @@
             <span class="cafe__title">${esc(o.s.title)}</span>
             <span class="cafe__time">${o.s.time} · ${o.s.duration} min</span>
             ${isNext ? '<span class="badge">Prochain</span>' : ''}
+            ${statusBadge(o)}
           </div>
           <div class="guest">
             <span class="avatar ${g ? '' : 'avatar--empty'}" ${g ? `style="background:${colorFor(g)}"` : ''}>${g ? esc(g[0].toUpperCase()) : '?'}</span>
@@ -132,6 +141,7 @@
                    data-slot="${o.seriesId}|${o.date}" />
           </div>
           <div class="cafe__actions">
+            <button class="btn btn--sm" data-act="link" data-slot="${o.seriesId}|${o.date}" type="button">🔗 Lien d'invitation</button>
             <button class="btn btn--sm" data-act="copy" data-slot="${o.seriesId}|${o.date}" type="button">📋 Copier l'invitation</button>
             <button class="btn btn--sm" data-act="ics" data-slot="${o.seriesId}|${o.date}" type="button">📅 Agenda (.ics)</button>
             ${o.s.link ? `<a class="btn btn--sm" href="${esc(o.s.link)}" target="_blank" rel="noopener">🎥 Rejoindre</a>` : ''}
@@ -175,6 +185,15 @@
     return s && { s, o: occurrences(s).find((x) => x.date === date) };
   }
 
+  const inviteUrl = (token) => new URL(`cafe_invite.php?t=${token}`, location.href).href;
+
+  // Crée le lien public du café s'il n'existe pas encore
+  async function ensureToken(hit) {
+    if (hit.o.invite.token) return;
+    const { token } = await api({ action: 'invite_link', id: +hit.s.id, date: hit.o.date });
+    hit.o.invite = { ...hit.o.invite, token };
+  }
+
   function inviteText({ s, o }) {
     const day = fmt(o.when, { weekday: 'long', day: 'numeric', month: 'long' });
     const hello = o.guest.trim() ? `Salut ${o.guest.trim()} !` : 'Salut !';
@@ -185,6 +204,7 @@
       `☕ ${s.title}`,
       `📅 ${day} à ${s.time} (${s.duration} min)`,
       s.link ? `🎥 ${s.link}` : '',
+      o.invite.token ? `✋ Pour confirmer ta présence : ${inviteUrl(o.invite.token)}` : '',
       '',
       'À très vite !'
     ].filter((l, i, a) => l !== '' || a[i - 1] !== '').join('\n');
@@ -210,9 +230,14 @@
   $('#agenda').addEventListener('click', async (e) => {
     const b = e.target.closest('[data-act]'); if (!b) return;
     const hit = findOcc(b.dataset.slot); if (!hit) return;
-    if (b.dataset.act === 'copy') {
-      try { await navigator.clipboard.writeText(inviteText(hit)); toast('Invitation copiée ✔'); }
-      catch { toast('Copie impossible : autorise le presse-papier'); }
+    if (b.dataset.act === 'copy' || b.dataset.act === 'link') {
+      try {
+        await ensureToken(hit);
+        const text = b.dataset.act === 'link' ? inviteUrl(hit.o.invite.token) : inviteText(hit);
+        await navigator.clipboard.writeText(text);
+        toast(b.dataset.act === 'link' ? 'Lien copié ✔' : 'Invitation copiée ✔');
+        refresh();
+      } catch { toast('Copie impossible'); }
     } else {
       const url = URL.createObjectURL(new Blob([icsFor(hit)], { type: 'text/calendar' }));
       const a = Object.assign(document.createElement('a'), { href: url, download: `cafe-${hit.o.date}.ics` });

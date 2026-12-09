@@ -16,7 +16,9 @@ CREATE TABLE IF NOT EXISTS VALIDEO_cafe_series (
 CREATE TABLE IF NOT EXISTS VALIDEO_cafe_slots (
   series_id INT UNSIGNED NOT NULL,
   slot_date DATE NOT NULL,
-  guest VARCHAR(80) NOT NULL DEFAULT '',
+  guest VARCHAR(80) NULL COMMENT 'NULL = invité·e de la liste de la série ; vide = personne',
+  token CHAR(32) NULL UNIQUE COMMENT 'jeton du lien d''invitation public',
+  status ENUM('pending','confirmed','declined') NOT NULL DEFAULT 'pending',
   PRIMARY KEY (series_id, slot_date),
   CONSTRAINT fk_cafe_slots_series FOREIGN KEY (series_id)
     REFERENCES VALIDEO_cafe_series(id) ON DELETE CASCADE

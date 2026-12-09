@@ -27,12 +27,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
       'note' => (string)$r['note'],
       'guests' => json_decode((string)$r['guests'], true) ?: [],
       'slots' => (object)[],
+      'invites' => (object)[],
     ];
   }
-  $slots = [];
-  $res = $conn->query("SELECT series_id, slot_date, guest FROM VALIDEO_cafe_slots");
-  while ($r = $res->fetch_assoc()) $slots[(int)$r['series_id']][$r['slot_date']] = $r['guest'];
-  foreach ($slots as $id => $map) if (isset($series[$id])) $series[$id]['slots'] = $map;
+  $slots = []; $invites = [];
+  $res = $conn->query("SELECT series_id, slot_date, guest, token, status FROM VALIDEO_cafe_slots");
+  while ($r = $res->fetch_assoc()) {
+    $id = (int)$r['series_id'];
+    if ($r['guest'] !== null) $slots[$id][$r['slot_date']] = $r['guest'];
+    if ($r['token'] !== null || $r['status'] !== 'pending') {
+      $invites[$id][$r['slot_date']] = ['token' => $r['token'], 'status' => $r['status']];
+    }
+  }
+  foreach ($series as $id => &$ser) {
+    if (isset($slots[$id])) $ser['slots'] = $slots[$id];
+    if (isset($invites[$id])) $ser['invites'] = $invites[$id];
+  }
+  unset($ser);
   out(['success' => true, 'series' => array_values($series)]);
 }
 
@@ -120,12 +131,45 @@ if ($action === 'set_guest') {
   $date = (string)($in['date'] ?? '');
   $guest = mb_substr(trim((string)($in['guest'] ?? '')), 0, 80);
   if ($id <= 0 || !validDate($date)) out(['success' => false, 'error' => 'bad_input'], 400);
-  // Un nom vide est conservé : il signifie « pas d'invité·e » et prime sur la liste de la série
-  $stmt = $conn->prepare("INSERT INTO VALIDEO_cafe_slots (series_id, slot_date, guest) VALUES (?,?,?) ON DUPLICATE KEY UPDATE guest = VALUES(guest)");
+  // Un nom vide est conservé : il signifie « pas d'invité·e » et prime sur la liste de la série.
+  // Changer d'invité·e invalide l'ancien lien et remet le statut en attente.
+  $stmt = $conn->prepare("INSERT INTO VALIDEO_cafe_slots (series_id, slot_date, guest) VALUES (?,?,?)
+    ON DUPLICATE KEY UPDATE token = IF(guest <=> VALUES(guest), token, NULL),
+                            status = IF(guest <=> VALUES(guest), status, 'pending'),
+                            guest = VALUES(guest)");
   $stmt->bind_param('iss', $id, $date, $guest);
   $ok = $stmt->execute();
   $stmt->close();
   out(['success' => $ok]);
+}
+
+if ($action === 'invite_link') {
+  $id = (int)($in['id'] ?? 0);
+  $date = (string)($in['date'] ?? '');
+  if ($id <= 0 || !validDate($date)) out(['success' => false, 'error' => 'bad_input'], 400);
+  $stmt = $conn->prepare("SELECT 1 FROM VALIDEO_cafe_series WHERE id = ?");
+  $stmt->bind_param('i', $id);
+  $stmt->execute();
+  $exists = (bool)$stmt->get_result()->fetch_row();
+  $stmt->close();
+  if (!$exists) out(['success' => false, 'error' => 'not_found'], 404);
+
+  // Crée la ligne si besoin (guest NULL = on garde l'invité·e de la liste), puis garantit un jeton
+  $stmt = $conn->prepare("INSERT IGNORE INTO VALIDEO_cafe_slots (series_id, slot_date) VALUES (?,?)");
+  $stmt->bind_param('is', $id, $date);
+  $stmt->execute();
+  $stmt->close();
+  $token = bin2hex(random_bytes(16));
+  $stmt = $conn->prepare("UPDATE VALIDEO_cafe_slots SET token = ? WHERE series_id = ? AND slot_date = ? AND token IS NULL");
+  $stmt->bind_param('sis', $token, $id, $date);
+  $stmt->execute();
+  $stmt->close();
+  $stmt = $conn->prepare("SELECT token FROM VALIDEO_cafe_slots WHERE series_id = ? AND slot_date = ?");
+  $stmt->bind_param('is', $id, $date);
+  $stmt->execute();
+  $row = $stmt->get_result()->fetch_assoc();
+  $stmt->close();
+  out(['success' => true, 'token' => $row['token']]);
 }
 
 out(['success' => false, 'error' => 'unknown_action'], 400);

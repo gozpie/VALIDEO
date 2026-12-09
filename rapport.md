@@ -1,5 +1,24 @@
 # Rapport de modifications
 
+## Cafés du matin : liens d'invitation et confirmation de présence (étape 3/3)
+
+### Modifications
+- `sql/cafe_schema.sql` (nouvelles installations) et `sql/cafe_migration_etape3.sql` (si l'étape 2 est déjà installée) : la table des cafés reçoit un `token` (lien secret) et un `status` (en attente / confirmé / décliné). `guest` devient nullable : `NULL` = invité·e de la liste de la série, texte vide = personne.
+- `cafe_api.php` : nouvelle action `invite_link` (génère un jeton de 32 caractères hexadécimaux aléatoires) ; la liste renvoie les statuts ; changer d'invité·e invalide l'ancien lien et remet le statut en attente.
+- `cafe_invite.php` : page publique ouverte par le lien. Le·la graphiste voit la date, l'heure et le lien de visio, puis confirme ou décline (et peut changer d'avis). Pas de session requise : le jeton secret fait office d'accès, la page est en `noindex`, requêtes préparées, redirection après envoi.
+- `cafe.js` / `cafe.css` : badge de statut sur chaque café, bouton « Lien d'invitation », et le message copié contient le lien de confirmation.
+
+### Objectif
+Fermer la boucle : inviter un·e graphiste, qu'il ou elle réponde lui/elle-même, et voir la réponse dans l'agenda.
+
+### Vérification
+Testé avec MariaDB : migration depuis le schéma de l'étape 2, création du lien, confirmation côté invité, statut visible côté agenda, invalidation de l'ancien lien au changement d'invité·e, 404 sur jeton inconnu.
+
+### Non fait volontairement
+L'envoi automatique d'e-mails : il demande un serveur de mail configuré et les adresses des invité·es. Les liens se partagent pour l'instant par copier-coller (Slack, mail, etc.).
+
+---
+
 ## Cafés du matin : persistance en base MySQL (étape 2/3)
 
 ### Modifications
