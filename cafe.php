@@ -1,10 +1,16 @@
+<?php
+session_start();
+if (empty($_SESSION['valideo_token'])) {
+  $_SESSION['valideo_token'] = bin2hex(random_bytes(16));
+}
+?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>VALIDEO – Cafés du matin</title>
-  <link rel="stylesheet" href="cafe.css?v=1" />
+  <link rel="stylesheet" href="cafe.css?v=2" />
 </head>
 <body>
 
@@ -115,6 +121,7 @@
 
 <div class="toast" id="toast" role="status"></div>
 
-<script src="cafe.js?v=1" defer></script>
+<script>window.VALIDEO_TOKEN = <?= json_encode($_SESSION['valideo_token']) ?>;</script>
+<script src="cafe.js?v=2" defer></script>
 </body>
 </html>

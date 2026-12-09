@@ -27,6 +27,10 @@ Le cœur du projet s’appuie sur une base MySQL et une arborescence de fichiers
 ### 4) Sécurité et sessions
 - Les actions sensibles utilisent un **token de session** pour limiter les appels non autorisés.
 
+### 5) Cafés du matin (visio)
+- Page `cafe.php` : planification de rencontres café récurrentes en visio, avec un·e graphiste invité·e différent·e à chaque café, invitation à copier et export `.ics`.
+- Installation : exécuter `sql/cafe_schema.sql` sur la base. API : `cafe_api.php`.
+
 > Remarque : certaines pages (ex. `upload_page.php`, `visualization.php`, éventuelle page de login) sont référencées dans le code et peuvent compléter le workflow, mais ne figurent pas forcément dans ce dépôt.
 
 ## Architecture technique

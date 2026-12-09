@@ -1,8 +1,8 @@
-/* Cafés du matin — étape 1 : stockage local (localStorage), sans backend. */
+/* Cafés du matin — étape 2 : données stockées en base via cafe_api.php. */
 (() => {
   'use strict';
 
-  const STORE_KEY = 'valideo_cafes_v1';
+  const API = 'cafe_api.php';
   const FREQ_DAYS = { weekly: 7, biweekly: 14 };
   const FREQ_LABEL = {
     none: 'Une seule fois', weekly: 'Chaque semaine',
@@ -12,17 +12,32 @@
 
   const $ = (s) => document.querySelector(s);
   const dlg = $('#dlg'), form = $('#form');
-  let series = load();
+  let series = [];
   let filter = 'upcoming';
   let editingId = null;
 
   /* ---------- Données ---------- */
-  function load() {
-    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
-    catch { return []; }
+  async function api(payload) {
+    const res = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, token: window.VALIDEO_TOKEN })
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!json.success) throw new Error(json.error || 'erreur');
+    return json;
   }
-  function save() { localStorage.setItem(STORE_KEY, JSON.stringify(series)); }
-  const uid = () => Math.random().toString(36).slice(2, 10);
+
+  async function refresh() {
+    try {
+      const res = await fetch(API);
+      const json = await res.json();
+      series = json.series || [];
+    } catch {
+      toast('Impossible de charger les cafés');
+    }
+    render();
+  }
 
   /* ---------- Dates ---------- */
   const pad = (n) => String(n).padStart(2, '0');
@@ -206,12 +221,13 @@
   });
 
   // Édition du nom d'invité·e : enregistré au "change" (évite de perdre le focus à chaque frappe)
-  $('#agenda').addEventListener('change', (e) => {
+  $('#agenda').addEventListener('change', async (e) => {
     const inp = e.target.closest('input[data-slot]'); if (!inp) return;
     const [sid, date] = inp.dataset.slot.split('|');
-    const s = series.find((x) => x.id === sid); if (!s) return;
-    s.slots[date] = inp.value.trim();
-    save(); render();
+    try {
+      await api({ action: 'set_guest', id: +sid, date, guest: inp.value.trim() });
+      await refresh();
+    } catch { toast('Enregistrement impossible'); }
   });
 
   document.querySelectorAll('.seg__btn').forEach((b) => b.addEventListener('click', () => {
@@ -220,12 +236,14 @@
     render();
   }));
 
-  $('#seriesList').addEventListener('click', (e) => {
+  $('#seriesList').addEventListener('click', async (e) => {
     const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
     if (ed) openForm(ed.dataset.edit);
     if (del && confirm('Supprimer cette série et tous ses cafés ?')) {
-      series = series.filter((s) => s.id !== del.dataset.del);
-      save(); render(); toast('Série supprimée');
+      try {
+        await api({ action: 'delete', id: +del.dataset.del });
+        await refresh(); toast('Série supprimée');
+      } catch { toast('Suppression impossible'); }
     }
   });
 
@@ -267,20 +285,14 @@
       note: form.note.value.trim(),
       guests: form.guests.value.split('\n').map((x) => x.trim()).filter(Boolean)
     };
-    if (editingId) {
-      const s = series.find((x) => x.id === editingId);
-      // Si la date de début change, les choix manuels par date n'ont plus de sens
-      if (s.start !== data.start || s.freq !== data.freq) s.slots = {};
-      Object.assign(s, data);
-    } else {
-      series.push({ id: uid(), slots: {}, ...data });
-    }
-    save(); dlg.close(); render(); toast('Café programmé ☕');
+    api({ action: 'save', id: editingId ? +editingId : 0, ...data })
+      .then(() => { dlg.close(); toast('Café programmé ☕'); return refresh(); })
+      .catch(() => toast('Enregistrement impossible'));
   });
 
   $('#btnNew').addEventListener('click', () => openForm());
   $('#btnClose').addEventListener('click', () => dlg.close());
   $('#btnCancel').addEventListener('click', () => dlg.close());
 
-  render();
+  refresh();
 })();
