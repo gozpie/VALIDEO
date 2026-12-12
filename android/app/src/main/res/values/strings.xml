@@ -2,4 +2,22 @@
     <string name="app_name">Prix AR</string>
     <string name="permission_rationale">Prix AR a besoin de la caméra pour filmer votre environnement et afficher le prix des objets.</string>
     <string name="permission_button">Autoriser la caméra</string>
+
+    <string name="pause">Pause</string>
+    <string name="resume">Reprendre</string>
+    <string name="settings">Réglages</string>
+    <string name="status_paused">Analyse en pause</string>
+    <string name="status_no_key">Ajoutez une clé API ou activez le mode démo dans les réglages.</string>
+    <string name="status_running">%1$s · %2$d objet(s)</string>
+
+    <string name="mode_demo">Mode démo</string>
+    <string name="mode_demo_help">Faux objets et faux prix, sans réseau ni clé API. Gratuit.</string>
+    <string name="api_key">Clé API Claude</string>
+    <string name="api_key_help">À créer sur console.anthropic.com. Facturée à l\'usage, à part de l\'abonnement Claude. Stockée uniquement sur ce téléphone.</string>
+    <string name="model">Modèle</string>
+    <string name="interval">Une analyse toutes les</string>
+    <string name="seconds">%1$d s</string>
+    <string name="cost_help">Chaque analyse envoie une image à Claude et coûte un peu. Un intervalle plus long et le bouton Pause limitent les dépenses.</string>
+    <string name="cancel">Annuler</string>
+    <string name="save">Enregistrer</string>
 </resources>
