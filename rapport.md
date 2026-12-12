@@ -1,5 +1,16 @@
 # Rapport de modifications
 
+## Application Android « Prix AR » : compilation automatique de l'APK
+
+### Résumé
+- Ajout du workflow GitHub Actions `.github/workflows/android-apk.yml`, déclenché à chaque modification du dossier `android/` (ou à la main).
+- Il lance les tests du module `core`, compile l'APK de débogage, l'archive, puis le publie dans une version GitHub de test nommée `prixar-latest`, remplacée à chaque compilation.
+
+### Objectif
+Permettre d'installer l'application directement depuis le téléphone, sans ordinateur ni Android Studio, et vérifier automatiquement que l'application compile.
+
+---
+
 ## Application Android « Prix AR », étapes 3 et 4 : surcouche AR, réglages et finitions
 
 ### Résumé
