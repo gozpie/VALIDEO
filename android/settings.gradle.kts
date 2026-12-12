@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "PrixAR"
-include(":app")
+include(":app", ":core")
