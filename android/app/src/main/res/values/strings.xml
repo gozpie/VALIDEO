@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Prix AR</string>
+    <string name="permission_rationale">Prix AR a besoin de la caméra pour filmer votre environnement et afficher le prix des objets.</string>
+    <string name="permission_button">Autoriser la caméra</string>
+</resources>
